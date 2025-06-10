@@ -27,3 +27,22 @@ to validate and serialize the data passed between the API client and the server.
 # class Product(BaseModel):
 #     # TODO: Define fields and validations for a product
 #     pass
+
+from pydantic import BaseModel, Field
+
+def end_with_99(value: Decimal) -> Decimal:
+    if value % 1 != Decimal("0.99"):
+            raise ValueError(f"{value} must end in .99 (e.g. 19.99)")
+        return value
+
+class Category(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(min_length=1, max_length=1000)
+
+class Product(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(min_length=1, max_length=1000)
+    category: Category
+    price: Annotated[Decimal, Field(gt=0, lt=100000, decimal_places=2), AfterValidator(end_with_99)]
+    color: str = Field(min_length=1, max_length=50)
+    weight: float = Field(gt=0, lt=100000)
