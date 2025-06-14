@@ -3,6 +3,10 @@ from functools import wraps
 
 from app.exceptions import InternalServerError
 
+# Seth's imports
+from app.documents import Product
+from app.models import Product as ProductModel
+from typing import Optional
 
 # Wrapper function to run action and rais InternalServerError if it fails
 @typing.no_type_check
@@ -42,3 +46,35 @@ def run_action(action):
 #     # TODO: Implement creation logic
 #     pass
 
+async def create_product(product_data: ProductModel) -> ProductModel:
+    
+    # ensure the same category has the same description
+    same_category_product = await Product.find(Product.category.name == product_data.category.name).first_or_none()
+    if same_category_product and same_category_product.category.name != product_data.category.name:
+        raise HTTPException(
+            status_code = 400,
+            detail = "You can't have the same category name with a different description"
+        )
+        
+    # ensure the product doesn't exist already (has the same name as existing item)
+    same_name_product = await Product.find(Product.name == product_data.name).first_or_none()
+    if same_name_product:
+        raise HTTPException(
+            status_code = 400,
+            detail = "You can't have the same name as another Product!"
+        )
+
+    # add the product
+    item = Product(**product_data.dict())
+    try:
+        await item.insert()
+    except Exception as e:
+        raise e
+    else:
+        print("item has been added")
+        return item
+
+async def get_product(name: str) -> Optional[ProductModel]:
+    
+    # Search for the product
+    return await Product.find(Product.name == name).first_or_none()

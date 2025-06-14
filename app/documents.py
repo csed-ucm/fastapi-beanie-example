@@ -22,3 +22,11 @@ to define the schema of documents stored in the MongoDB collection.
 #         name = "products"
 #
 # Note: Replace 'YourProductModel' with the Pydantic model you defined in app/models.py.
+
+from beanie import Document
+from app.models import Product as ProductModel
+
+class Product(Document, ProductModel):
+    class Settings:
+        name = "products"
+
