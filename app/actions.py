@@ -4,6 +4,7 @@ from functools import wraps
 from app.exceptions import InternalServerError
 
 # Seth's imports
+from fastapi import HTTPException
 from app.documents import Product
 from app.models import Product as ProductModel
 from typing import Optional
@@ -68,13 +69,70 @@ async def create_product(product_data: ProductModel) -> ProductModel:
     item = Product(**product_data.dict())
     try:
         await item.insert()
-    except Exception as e:
-        raise e
-    else:
-        print("item has been added")
         return item
+    except Exception as e:
+        raise HTTPException(
+        status_code = 500,
+        detail = f"Something went wrong when trying to add the product -> {str(e)}!"
+    )
 
 async def get_product(name: str) -> Optional[ProductModel]:
     
     # Search for the product
-    return await Product.find(Product.name == name).first_or_none()
+    try:
+        item = await Product.find(Product.name == name).first_or_none()
+        return item
+    except Exception as e:
+        raise HTTPException(
+        status_code = 500,
+        detail = f"Something went wrong when trying to get the product -> {str(e)}!"
+    )
+
+
+async def delete_product(name: str) -> Optional[ProductModel]:
+    
+    # search for the product
+    item = await Product.find_one(Product.name == name)
+
+    if not item:
+        raise HTTPException(
+            status_code = 400,
+            detail = "You can't delete a product that doesn't exist!"
+        )
+    
+    try: 
+        await item.delete()
+        return ProductModel(**item.dict())
+    except Exception as e:
+        raise HTTPException(
+        status_code = 500,
+        detail = f"Something went wrong when trying to delete the product -> {str(e)}!"
+    )
+
+async def update_product(name:str, product_data: ProductModel) -> ProductModel:
+
+    # first verify the product exist
+    item = await Product.find_one(Product.name == name)
+    if not item:
+        raise HTTPException(
+            status_code = 400,
+            detail = "You can't update a product that doesn't exist!"
+        )
+
+    # update the item
+    item.category.name = product_data.category.name
+    item.category.description = product_data.category.description
+    item.name = product_data.name
+    item.description = product_data.description
+    item.price = product_data.price
+    item.color = product_data.color
+    item.weight = product_data.weight
+
+    try:
+        await item.save()
+        return ProductModel(**item.dict())
+    except Exception as e:
+        raise HTTPException(
+        status_code = 500,
+        detail = f"Something went wrong when trying to update the product -> {str(e)}!"
+    )
