@@ -30,6 +30,7 @@ to validate and serialize the data passed between the API client and the server.
 
 from pydantic import BaseModel, Field, AfterValidator
 from typing import Annotated
+import uuid
 
 # def end_with_99(value: float) -> float:
 #     if value % 1 != float("0.99"):
@@ -90,3 +91,4 @@ class Product(BaseModel):
 
     color: str = Field(min_length=1, max_length=50)
     weight: float = Field(gt=0, lt=100000)
+    product_id: str = Field(default_factory=lambda: str(uuid.uuid4()))

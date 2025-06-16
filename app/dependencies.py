@@ -5,6 +5,7 @@ from fastapi import HTTPException
 
 from app.exceptions import APIException
 
+from app.actions import get_product
 
 @typing.no_type_check
 def http_request_dependency(func):
@@ -42,3 +43,14 @@ def http_request_dependency(func):
 # async def get_product_by_id(product_id: PydanticObjectId) -> Product:
 #   TODO: Implement logic to retrieve a product by ID
 #   pass
+
+@http_request_dependency
+async def get_product_with_id(product_id: str):
+    try:
+        products = await get_product(product_id)
+        return products
+    except Exception as e:
+        raise HTTPException(
+        status_code = 500,
+        detail = str(e)
+    )
