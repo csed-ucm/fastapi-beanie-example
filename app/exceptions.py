@@ -48,3 +48,11 @@ class InternalServerError(APIException):
 #
 # class ProductNotFound(APIException):
 #     TODO: Implement creation logic
+
+class BadRequest(APIException):
+
+    def __init__(self, detail: str = "Bad Request"):
+        super().__init__(
+            code=status.HTTP_400_BAD_REQUEST,
+            detail=detail
+        )

@@ -58,5 +58,6 @@ async def close_mongo() -> None:
 
     This function closes the MongoDB connection when the application is shutting down.
     """
+    print("Shutting Down Mongodb")
     client: AsyncIOMotorClient = AsyncIOMotorClient(SETTINGS.mongodb_url)
     client.close()

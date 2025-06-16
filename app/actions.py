@@ -8,6 +8,7 @@ from fastapi import HTTPException, Query
 from app.documents import Product
 from app.models import Product as ProductModel
 from typing import Optional
+from app.exceptions import BadRequest
 
 # Wrapper function to run action and rais InternalServerError if it fails
 @typing.no_type_check
@@ -60,10 +61,11 @@ async def create_product(product_data: ProductModel) -> ProductModel:
     # ensure the product doesn't exist already (has the same name as existing item)
     same_name_product = await Product.find(Product.name == product_data.name).first_or_none()
     if same_name_product:
-        raise HTTPException(
-            status_code = 400,
-            detail = "You can't have the same name as another Product!"
-        )
+        raise BadRequest("You can't have the same name as another Product!!")
+        # raise HTTPException(
+        #     status_code = 400,
+        #     detail = "You can't have the same name as another Product!"
+        # )
 
     # add the product
     item = Product(**product_data.dict())

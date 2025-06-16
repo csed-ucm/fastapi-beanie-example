@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app.api import router as api_router
 from app.config import get_settings
-from app.mongo import init_mongo
+from app.mongo import init_mongo, close_mongo
 
 
 # Load application settings from environment or configuration.
@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
 
     yield
     # TODO: Add cleanup logic during shutdown (e.g., disconnect MongoDB)
+    await close_mongo()
 
 
 # Create a FastAPI application instance, using the custom lifespan context manager.
