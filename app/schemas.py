@@ -30,3 +30,32 @@ These schemas help with data validation and serialization between the client and
 # class CreateProductResponse(BaseModel):
 #     # TODO: Define response fields including an 'id' field
 #     pass
+
+from pydantic import BaseModel
+from beanie import PydanticObjectId
+from typing import Optional
+from app.models import Product as ProductModel
+
+class GetAllProductsRes(BaseModel):
+    products: list[ProductModel]
+
+class GetAProductRes(ProductModel,BaseModel):
+    id: PydanticObjectId
+
+class CreateProductReq(ProductModel, BaseModel): 
+    pass
+
+class CreateProductRes(ProductModel, BaseModel):
+    id: PydanticObjectId
+
+class DeleteAProductRes(ProductModel,BaseModel):
+    pass
+
+class UpdateProductReq(ProductModel,BaseModel):
+
+    name: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[category] = None
+    price: Optional[float] = None
+    color: Optional[str] = None
+    weight: Optional[float] = None

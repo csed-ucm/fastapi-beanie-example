@@ -5,10 +5,13 @@ from app.exceptions import InternalServerError
 
 # Seth's imports
 from fastapi import HTTPException, Query
+from typing import Optional
+from bson import ObjectId
 from app.documents import Product
 from app.models import Product as ProductModel
-from typing import Optional
+from app.models import Category as CategoryModel
 from app.exceptions import BadRequest
+
 
 # Wrapper function to run action and rais InternalServerError if it fails
 @typing.no_type_check
@@ -95,7 +98,7 @@ async def get_product(given_id: str | None = None) -> Optional[ProductModel]:
     # if id given, Search for the product, handle case if product can't be gotten
     item = None
     try:
-        item = await Product.find(Product.product_id == given_id).first_or_none()
+        item = await Product.find_one(Product.id == ObjectId(given_id))
     except Exception as e:
         raise HTTPException(
         status_code = 500,
@@ -112,7 +115,7 @@ async def get_product(given_id: str | None = None) -> Optional[ProductModel]:
 async def delete_product(given_id: str) -> Optional[ProductModel]:
     
     # search for the product
-    item = await Product.find_one(Product.product_id == given_id)
+    item = await Product.find_one(Product.id == ObjectId(given_id))
 
     if not item:
         raise HTTPException(
@@ -129,10 +132,17 @@ async def delete_product(given_id: str) -> Optional[ProductModel]:
         detail = f"Something went wrong when trying to delete the product -> {str(e)}!"
     )
 
-async def update_product(given_id:str, product_data: ProductModel) -> ProductModel:
+async def update_product(given_id:str, 
+        name: Optional[str] = None,
+        category: Optional[CategoryModel] = None,
+        description: Optional[str] = None,
+        color: Optional[str] = None,
+        price: Optional[float] = None,
+        weight: Optional[float] = None
+    ) -> ProductModel:
 
-    # first verify the product exist
-    item = await Product.find_one(Product.product_id == given_id)
+    # # first verify the product exist
+    item = await Product.find_one(Product.id == ObjectId(given_id))
     if not item:
         raise HTTPException(
             status_code = 400,
@@ -140,19 +150,33 @@ async def update_product(given_id:str, product_data: ProductModel) -> ProductMod
         )
 
     # update the item
-    item.category.name = product_data.category.name
-    item.category.description = product_data.category.description
-    item.name = product_data.name
-    item.description = product_data.description
-    item.price = product_data.price
-    item.color = product_data.color
-    item.weight = product_data.weight
+    if name:
+        item.name = name
+    if category:
+        item.category.name = category.name
+        item.category.description = category.description
+    if description:
+        item.description = description
+    if price:
+        item.price = price
+    if weight:
+        item.weight = weight
+    if color:
+        item.color = color
 
     try:
         await item.save()
-        return ProductModel(**item.dict())
     except Exception as e:
         raise HTTPException(
         status_code = 500,
         detail = f"Something went wrong when trying to update the product -> {str(e)}!"
+    )
+
+    try:
+        item = await Product.find_one(Product.id == ObjectId(given_id))
+        return item
+    except Exception as e:
+        raise HTTPException(
+        status_code = 500,
+        detail = f"Something went wrong when trying to return the product -> {str(e)}!"
     )
