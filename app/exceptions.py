@@ -39,15 +39,8 @@ class InternalServerError(APIException):
         )
 
 
-# CHALLENGE:
-# Implement custom exceptions to handle different types of API errors.
-#
-# Define functions like create_product, get_product, update_product, delete_product with appropriate signatures.
-#
-# Example:
-#
-# class ProductNotFound(APIException):
-#     TODO: Implement creation logic
+# SETH'S CODE STARTS HERE
+
 
 class BadRequest(APIException):
 

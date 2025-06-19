@@ -6,41 +6,19 @@ used in various API endpoints, such as creating, retrieving, and updating produc
 These schemas help with data validation and serialization between the client and server.
 """
 
-
-# CHALLENGE:
-# Remove the current Pydantic request and response schemas.
-# Your task is to define schemas to validate API communication.
-#
-# Requirements:
-# - Create a CreateProductRequest schema for POST requests.
-# - Create a CreateProductResponse schema for returning a created product.
-# - Create a GetProductResponse schema for returning a product.
-# - Create an UpdateProductRequest and UpdateProductResponse schemas for product updates.
-#
-# Ensure your schemas reuse the models defined in app/models.py where appropriate.
-#
-# Example:
-#
-# from pydantic import BaseModel
-#
-# class CreateProductRequest(BaseModel):
-#     # TODO: Define required fields for creating a product
-#     pass
-#
-# class CreateProductResponse(BaseModel):
-#     # TODO: Define response fields including an 'id' field
-#     pass
-
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, AfterValidator
 from beanie import PydanticObjectId
-from typing import Optional
+from typing import Optional, Annotated
 from app.models import Product as ProductModel
+from app.models import Category as CategoryModel
+from app.models import end_with_99
 
-class GetAllProductsRes(BaseModel):
-    products: list[ProductModel]
 
 class GetAProductRes(ProductModel,BaseModel):
     id: PydanticObjectId
+
+class GetAllProductsRes(BaseModel):
+    products: list[GetAProductRes]
 
 class CreateProductReq(ProductModel, BaseModel): 
     pass
@@ -48,14 +26,24 @@ class CreateProductReq(ProductModel, BaseModel):
 class CreateProductRes(ProductModel, BaseModel):
     id: PydanticObjectId
 
-class DeleteAProductRes(ProductModel,BaseModel):
-    pass
+class UpdateProductReq(BaseModel):
 
-class UpdateProductReq(ProductModel,BaseModel):
+    name: Optional[str] = Field(
+        default=None,
+        min_length=1,
+        max_length=100,
+        pattern=r"^[\w\s&\-\.]+$"
+    )
 
-    name: Optional[str] = None
-    description: Optional[str] = None
-    category: Optional[category] = None
-    price: Optional[float] = None
-    color: Optional[str] = None
-    weight: Optional[float] = None
+    description: Optional[str] = Field(
+        default=None,
+        min_length=1,
+        max_length=1000
+    )
+    category: Optional[CategoryModel] = None
+
+    price: Optional[Annotated[
+        float,
+        Field(gt=0, lt=100000, float_places=2),
+        AfterValidator(end_with_99)
+    ]] = None

@@ -1,51 +1,24 @@
-from fastapi import APIRouter
-
-router = APIRouter()
-
-from typing import Optional, List
-from fastapi import HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends
+# from typing import Optional
 
 from app.models import Product as ProductModel
-from app.models import Category as CategoryModel
-from app.actions import get_product, create_product, delete_product, update_product
+from app.actions import create_product, delete_product, update_product, get_all_products
 from app.dependencies import get_product_with_id
 
 from app.schemas import GetAllProductsRes
 from app.schemas import GetAProductRes
 from app.schemas import CreateProductReq
 from app.schemas import CreateProductRes
-from app.schemas import DeleteAProductRes
+from app.schemas import UpdateProductReq
 
-
-# CHALLENGE:
-# Remove any working CRUD implementations.
-# Your task is to implement the following API endpoints using the Pydantic schemas,
-# Beanie documents, and actions that you will build:
-#
-# - GET /products/      -> Retrieve all products.
-# - GET /products/{id}  -> Retrieve a product by ID.
-# - POST /products/     -> Create a new product.
-# - PATCH /products/{id} -> Update an existing product.
-# - DELETE /products/{id} -> Delete a product.
-#
-# For each endpoint:
-# - Validate the incoming data using your custom Pydantic schemas.
-# - Delegate business logic to functions in the actions module.
-# - Return appropriate responses and status codes.
-#
-# Example (for guidance):
-#
-# @router.post("/", response_model=YourCreateProductResponseSchema, status_code=201)
-# async def create_product_endpoint(product: YourCreateProductRequestSchema):
-#     # TODO: Implement creation logic using your actions function
-#     pass
+router = APIRouter()
 
 # get all products
 @router.get("/", response_model=GetAllProductsRes, status_code=200)
-async def get_products_endpoint():
+async def get_products_endpoint() -> dict[str, list[ProductModel]]:
 
     try:
-        products = await get_product()
+        products = await get_all_products()
         return {"products": products}
     except Exception as e:
         raise HTTPException(
@@ -53,14 +26,17 @@ async def get_products_endpoint():
         detail = str(e)
     )
 
+
 # get a product by ID
 @router.get("/{id}", response_model=GetAProductRes, status_code=200)
-async def get_product_endpoint(product: GetAProductRes = Depends(get_product_with_id)):
+async def get_product_endpoint(product: GetAProductRes = Depends(get_product_with_id)) -> ProductModel:
     return product
 
+
 # add a product
-@router.post("/", response_model=CreateProductRes, status_code=200)
-async def add_product_endpoint(product: CreateProductReq):
+@router.post("/", response_model=CreateProductRes, status_code=201)
+async def add_product_endpoint(product: CreateProductReq) -> ProductModel:
+
     try:
         product = await create_product(product)
         return product
@@ -70,58 +46,38 @@ async def add_product_endpoint(product: CreateProductReq):
         detail = str(e)
     )
 
+
 # delete a product
-@router.delete("/{id}", response_model=DeleteAProductRes, status_code=200)
-async def delete_product_endpoint(product_id: str):
+@router.delete("/{id}", status_code=204)
+async def delete_product_endpoint(id: str) -> None:
+
     try:
-        product = await delete_product(product_id)
-        return product
+        await delete_product(id)
+        return None
+    except HTTPException as http_exc:
+        raise http_exc
     except Exception as e:
-        raise HTTPException(
-        status_code = 500,
-        detail = str(e)
-    )
+        raise HTTPException(status_code=500, detail=str(e))
+    
 
 # update a product
 @router.patch("/{id}", response_model=CreateProductRes, status_code=200)
-async def update_product_endpoint(given_id: str, 
-        name: Optional[str] = None,
-        category: Optional[CategoryModel] = None,
-        description: Optional[str] = None,
-        color: Optional[str] = None,
-        price: Optional[float] = None,
-        weight: Optional[float] = None
-    ):
+async def update_product_endpoint(id: str, update_data: UpdateProductReq) -> ProductModel:
+
     try:
         product = await update_product(
-            given_id,
-            name,
-            category,
-            description,
-            color,
-            price,
-            weight
+            id,
+            update_data.name,
+            update_data.category,
+            update_data.description,
+            update_data.price,
         )
         return product
+    except HTTPException as http_exc:
+        raise http_exc
     except Exception as e:
-        raise HTTPException(
-        status_code = 500,
-        detail = str(e)
-    )
+        raise HTTPException(status_code=500, detail=str(e))
 
-
-# get a product by ID
-# @router.get("/{id}", response_model=ProductModel, status_code=200)
-# async def get_product_endpoint(product_id: str):
-
-#     try:
-#         products = await get_product(product_id)
-#         return products
-#     except Exception as e:
-#         raise HTTPException(
-#         status_code = 500,
-#         detail = str(e)
-#     )
 
 # {
 #   "name": "Vegan Vanilla Protein Powder",
@@ -133,4 +89,4 @@ async def update_product_endpoint(given_id: str,
 #   "price": 29.99,
 #   "color": "Red",
 #   "weight": 530
-# }
+# 

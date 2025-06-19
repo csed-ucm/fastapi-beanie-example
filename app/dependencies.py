@@ -1,11 +1,11 @@
 import typing
+from typing import Optional
 from functools import wraps
-
 from fastapi import HTTPException
 
 from app.exceptions import APIException
-
 from app.actions import get_product
+from app.models import Product as ProductModel
 
 @typing.no_type_check
 def http_request_dependency(func):
@@ -34,23 +34,15 @@ def http_request_dependency(func):
     return wrapper
 
 
-# CHALLENGE:
-# Consider using dependency injection to handle common operations like retrieving a product by ID.
-#
-# Example:
-#
-# @http_request_dependency
-# async def get_product_by_id(product_id: PydanticObjectId) -> Product:
-#   TODO: Implement logic to retrieve a product by ID
-#   pass
+# SETH'S CODE STARTS HERE
+
 
 @http_request_dependency
-async def get_product_with_id(product_id: str):
+async def get_product_with_id(id: str) -> Optional[ProductModel]:
     try:
-        products = await get_product(product_id)
-        return products
+        product = await get_product(id)
+        return product
+    except HTTPException as http_exc:
+        raise http_exc
     except Exception as e:
-        raise HTTPException(
-        status_code = 500,
-        detail = str(e)
-    )
+        raise HTTPException(status_code=500, detail=str(e))

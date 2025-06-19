@@ -29,7 +29,7 @@ async def init_mongo() -> None:
 
     # Create a Motor client to interact with MongoDB.
     client: AsyncIOMotorClient = AsyncIOMotorClient(SETTINGS.mongodb_url)
-    print("Connecting to MongoDB at:", SETTINGS.mongodb_url)
+    # print("Connecting to MongoDB at:", SETTINGS.mongodb_url)
 
     # Access the database using the name provided in the settings.
     db = client[SETTINGS.db_name]
