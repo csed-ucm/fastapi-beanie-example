@@ -6,6 +6,8 @@ Each test function interacts with the API endpoints and asserts the expected res
 """
 
 # Seth: updated test product price to absolute value of fake number
+from dotenv import load_dotenv
+import os
 
 import pytest
 from faker import Faker
@@ -392,6 +394,8 @@ async def test_get_all_products(
     assert response.status_code == 200
     products = [TestProduct(**p) for p in response.json().get("products")]
     for p in test_products:
+        print(p)
+    for p in test_products:
         assert p in products
     print("All products have been retrieved")
 
@@ -413,9 +417,14 @@ async def test_internal_server_error(
     from app.config import get_settings
     from app.mongo import close_mongo, drop_database
 
-    # Connect to the database
-    client: AsyncIOMotorClient = AsyncIOMotorClient(get_settings().mongodb_url)
-    db = client["test_db"]
+    # client: AsyncIOMotorClient = AsyncIOMotorClient(get_settings().mongodb_url)
+    # db = client["test_db"]
+
+    # Seth had to update the test to use the config from the env file
+    load_dotenv()
+    client: AsyncIOMotorClient = AsyncIOMotorClient(os.getenv("MONGODB_URL"))    
+    n = os.getenv("DB_NAME")
+    db = client[n]
 
     # Update any product in the collection "products"
     await db["products"].update_one({"name": products[0].name}, {"$set": {"price": 0}})
@@ -423,7 +432,11 @@ async def test_internal_server_error(
     response = await client_test.get("/products")
     assert response.status_code == 500
 
-    await drop_database()
+    # await client.drop_database(n)
+    collections = await db.list_collection_names()
+    for coll_name in collections:
+        await db[coll_name].delete_many({})
+    print("Database cleared!")
 
     response = await client_test.get("/products")
     assert response.status_code == 200
@@ -433,5 +446,5 @@ async def test_internal_server_error(
 
     response = await client_test.get("/products")
     print(response.json())
-    # assert response.status_code == 500
+    assert response.status_code == 500
     print("Internal server error has been triggered")

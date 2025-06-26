@@ -9,6 +9,9 @@ from app.documents import Product
 from app.models import Product as ProductModel
 from app.models import Category as CategoryModel
 
+from app.mongo import close_mongo
+import app.mongo as mongo
+
 
 # Wrapper function to run action and rais InternalServerError if it fails
 @typing.no_type_check
@@ -48,7 +51,7 @@ async def create_product(product_data: ProductModel) -> ProductModel:
         )
 
     # add the product
-    item = Product(**product_data.dict())
+    item = Product(**product_data.model_dump())
     try:
         await item.insert()
         return item
@@ -59,6 +62,12 @@ async def create_product(product_data: ProductModel) -> ProductModel:
     )
 
 async def get_all_products() -> Optional[list[ProductModel]]:
+
+    if not mongo.db_connection_open:
+        raise HTTPException(
+        status_code = 500,
+        detail = "Database is not connected!"
+    )
 
     # if no id given, get all products, handle case if products can't be gotten
     try:

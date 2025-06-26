@@ -13,6 +13,7 @@ from app.documents import Product
 
 # Retrieve application settings which include MongoDB connection details.
 SETTINGS = get_settings()
+db_connection_open = None
 
 
 async def init_mongo() -> None:
@@ -33,6 +34,8 @@ async def init_mongo() -> None:
 
     # Access the database using the name provided in the settings.
     db = client[SETTINGS.db_name]
+    global db_connection_open
+    db_connection_open = True
 
     # Initialize Beanie with the database and the list of document models.
     await init_beanie(database=db, document_models=[Product])
@@ -59,5 +62,8 @@ async def close_mongo() -> None:
     This function closes the MongoDB connection when the application is shutting down.
     """
     print("Shutting Down Mongodb")
+    global db_connection_open
+    db_connection_open = False
     client: AsyncIOMotorClient = AsyncIOMotorClient(SETTINGS.mongodb_url)
     client.close()
+    

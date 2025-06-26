@@ -62,6 +62,8 @@ class Product(BaseModel):
 
     price: Annotated[
         float, 
-        Field(gt=0, lt=100000, float_places=2), 
+        Field(gt=0, lt=100000,  json_schema_extra={
+            "float_places": 2
+        }),
         AfterValidator(end_with_99),
     ]
