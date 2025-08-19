@@ -61,6 +61,36 @@ async def add_product(
         return product
     except ValidationError as ve:
         raise InternalServerError(str(ve))
+    
+
+@run_action
+async def modify_product(
+    product_id: PydanticObjectId,
+    name: Optional[str] = None,
+    price: Optional[float] = None,
+    category: Optional[Category] = None,
+    description: Optional[str] = None,
+    in_stock: Optional[bool] = None,
+) -> Product:
+    product = await fetch_product(product_id)
+    if product is None:
+        raise InternalServerError(f"Product with ID {product_id} not found.")
+
+    if name is not None:
+        product.name = name
+    if price is not None:
+        if price < 0:
+            raise InternalServerError("Price must be >= 0")
+        product.price = price
+    if category is not None:
+        product.category = category
+    if description is not None:
+        product.description = description
+    if in_stock is not None:
+        product.in_stock = in_stock
+
+    await product.save()
+    return product
 
 
 # CHALLENGE:
