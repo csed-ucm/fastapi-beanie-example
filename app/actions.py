@@ -1,7 +1,13 @@
 import typing
 from functools import wraps
+from typing import Optional, List
 
+from beanie import PydanticObjectId
+from pydantic import ValidationError
+
+from app.documents import Product
 from app.exceptions import InternalServerError
+from app.models import Category
 
 
 # Wrapper function to run action and rais InternalServerError if it fails
@@ -17,6 +23,19 @@ def run_action(action):
             raise InternalServerError(str(e))
 
     return wrapper
+
+
+@run_action
+async def list_products() -> List[Product]:
+    return Product.find_all().to_list()
+
+
+@run_action
+async def fetch_product(product_id: PydanticObjectId) -> Optional[Product]:
+    product = await Product.get(product_id)
+    if product is None:
+        raise InternalServerError(f"Product with ID {product_id} not found.")
+    return product
 
 
 # CHALLENGE:
