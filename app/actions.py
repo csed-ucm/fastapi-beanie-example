@@ -93,6 +93,16 @@ async def modify_product(
     return product
 
 
+@run_action
+async def remove_product(product_id: PydanticObjectId) -> bool:
+    product = await Product.get(product_id)
+    if product is None:
+        return False
+
+    await product.delete()
+    return True
+
+
 # CHALLENGE:
 # Remove the existing CRUD business logic.
 # Your task is to implement the action functions that will perform the following:
