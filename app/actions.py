@@ -38,6 +38,31 @@ async def fetch_product(product_id: PydanticObjectId) -> Optional[Product]:
     return product
 
 
+@run_action
+async def add_product(
+    name: str,
+    price: float,
+    category: Category,
+    description: str = "",
+    in_stock: bool = True,
+) -> Product:
+    if price < 0:
+        raise InternalServerError("Price must be >= 0")
+
+    try:
+        product = Product(
+            name=name,
+            price=price,
+            category=category,
+            description=description,
+            in_stock=in_stock
+        )
+        await product.insert()
+        return product
+    except ValidationError as ve:
+        raise InternalServerError(str(ve))
+
+
 # CHALLENGE:
 # Remove the existing CRUD business logic.
 # Your task is to implement the action functions that will perform the following:
