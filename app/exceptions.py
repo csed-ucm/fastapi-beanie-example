@@ -1,5 +1,7 @@
 import logging
 
+from beanie import PydanticObjectId
+
 from fastapi import status
 
 logger = logging.getLogger("uvicorn.error")
@@ -36,6 +38,13 @@ class InternalServerError(APIException):
         # Initialize with HTTP 500 status code and a generic internal server error message.
         super().__init__(
             code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal Server Error"
+        )
+
+class ProductNotFound(APIException):
+    def __init__(self, product_id: PydanticObjectId):
+        super().__init__(
+            code=status.HTTP_404_NOT_FOUND,
+            detail=f"Product with ID {product_id} not found.",
         )
 
 

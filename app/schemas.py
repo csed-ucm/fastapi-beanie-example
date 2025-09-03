@@ -6,6 +6,41 @@ used in various API endpoints, such as creating, retrieving, and updating produc
 These schemas help with data validation and serialization between the client and server.
 """
 
+from typing import Optional
+
+from beanie import PydanticObjectId
+from pydantic import BaseModel, Field
+
+from app.models import Product, Category
+
+
+class GetProductResponse(Product, BaseModel):
+
+    id: PydanticObjectId
+
+
+class GetAllProductsResponse(BaseModel):
+
+    products: list[GetProductResponse]
+
+
+class CreateProductRequest(Product, BaseModel):
+    pass
+
+
+class CreateProductResponse(GetProductResponse, BaseModel):
+    pass
+
+
+class UpdateProductRequest(Product, BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    price: Optional[float] = None
+    category: Optional[Category] = None
+
+
+class UpdateProductResponse(GetProductResponse, BaseModel):
+    pass
 
 # CHALLENGE:
 # Remove the current Pydantic request and response schemas.
